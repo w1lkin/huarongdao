@@ -714,15 +714,13 @@ function settleAndRestart(){
 }
 
 function restart(){
+  // 通关后重新开始才需要结算，没通关直接刷新棋盘
   if(gameWon){
     resetGame(currentLayout);
     return;
   }
-  if(steps>0||history.length>0){
-    showSettleOverlay('本局成绩');
-  }else{
-    resetGame(currentLayout);
-  }
+  // 没通关：直接重置棋盘，不结算
+  resetGame(currentLayout);
 }
 
 // ==================== 天梯榜接入 ====================
