@@ -59,11 +59,21 @@ body{
   position:absolute;
   border-radius:6px;display:flex;align-items:center;justify-content:center;
   font-weight:700;cursor:pointer;z-index:2;
-  transition:transform 150ms ease,opacity .15s;
   box-shadow:0 2px 6px rgba(0,0,0,.15);
   overflow:hidden;
+  touch-action:manipulation;
 }
-.piece:active{opacity:.85;transform:scale(.96)}
+.piece:active{opacity:.85}
+.piece.shake{
+  animation:shakeX 300ms ease;
+}
+@keyframes shakeX{
+  0%,100%{transform:translateX(0)}
+  20%{transform:translateX(-4px)}
+  40%{transform:translateX(4px)}
+  60%{transform:translateX(-3px)}
+  80%{transform:translateX(3px)}
+}
 .piece.caocao{background:#c0392b;color:#fff;font-size:22px}
 .piece.shu{background:#2980b9;color:#fff;font-size:16px}
 .piece.heng{background:#27ae60;color:#fff;font-size:16px}
@@ -166,7 +176,7 @@ body{
       <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
     </div>
     <div class="exit-label">▼ 出口 ▼</div>
-    <div id="pieceContainer" style="position:absolute;inset:4px;pointer-events:none"></div>
+    <div id="pieceContainer" style="position:absolute;inset:0;pointer-events:none"></div>
   </div>
 
   <div class="actions">
@@ -510,9 +520,21 @@ function fmtTime(s){
 const pieceContainer=document.getElementById('pieceContainer');
 pieceContainer.style.pointerEvents='auto';
 
-pieceContainer.addEventListener('click',(e)=>{
+function shakePiece(el){
+  if(el.classList.contains('shake'))return;
+  el.classList.add('shake');
+  el.addEventListener('animationend',function handler(){
+    el.classList.remove('shake');
+    el.removeEventListener('animationend',handler);
+  });
+}
+
+// 使用 pointerdown 代替 click，避免移动端 300ms 延迟
+pieceContainer.addEventListener('pointerdown',(e)=>{
   const el=e.target.closest('.piece');
   if(!el||gameWon)return;
+  e.preventDefault(); // 阻止后续 click 和默认行为
+
   const pieceId=el.dataset.id;
   const piece=pieces.find(p=>p.id===pieceId);
   if(!piece)return;
@@ -522,22 +544,22 @@ pieceContainer.addEventListener('click',(e)=>{
   const cx=(e.clientX-rect.left)/rect.width;
   const cy=(e.clientY-rect.top)/rect.height;
 
-  const dirs=[
-    {dr:0,dc:-1,zone:'left'},
-    {dr:0,dc:1,zone:'right'},
-    {dr:-1,dc:0,zone:'up'},
-    {dr:1,dc:0,zone:'down'},
-  ];
-
   // 点击偏左 → 向左移，偏右 → 向右移，偏上 → 向上移，偏下 → 向下移
   let dr=0,dc=0;
   if(cx<0.35)dc=-1;
   else if(cx>0.65)dc=1;
   else if(cy<0.35)dr=-1;
   else if(cy>0.65)dr=1;
-  else return; // 点击中央不移动
+  else{
+    // 点击中央区域，无法判断方向，晃动提示
+    shakePiece(el);
+    return;
+  }
 
-  movePiece(pieceId,dr,dc);
+  if(!movePiece(pieceId,dr,dc)){
+    // 移动无效（相邻位置被占），晃动提示
+    shakePiece(el);
+  }
 });
 
 // ==================== 渲染 ====================
@@ -548,11 +570,26 @@ function render(){
   stepsEl.textContent=steps;
   document.getElementById('timer').textContent=fmtTime(timerSec);
 
-  const boardRect=document.getElementById('board').getBoundingClientRect();
-  const gap=4;
-  const totalGap=gap*(COLS+1);
-  const cellW=(boardRect.width-totalGap)/COLS;
-  const cellH=(boardRect.height-totalGap)/ROWS;
+  const board=document.getElementById('board');
+  const boardRect=board.getBoundingClientRect();
+
+  // 读取 board 上 CSS Grid 的实际 gap（getComputedStyle 拿到的可能是 px 值）
+  const cs=getComputedStyle(board);
+  const gapX=parseFloat(cs.columnGap)||4;
+  const gapY=parseFloat(cs.rowGap)||4;
+  // padding
+  const padLeft=parseFloat(cs.paddingLeft)||4;
+  const padTop=parseFloat(cs.paddingTop)||4;
+  const padRight=parseFloat(cs.paddingRight)||4;
+  const padBottom=parseFloat(cs.paddingBottom)||4;
+
+  // 可用的网格区域
+  const gridW=boardRect.width-padLeft-padRight;
+  const gridH=boardRect.height-padTop-padBottom;
+
+  // 每个 cell 的尺寸 = (可用宽 - 间隙总和) / 列数
+  const cellW=(gridW-gapX*(COLS-1))/COLS;
+  const cellH=(gridH-gapY*(ROWS-1))/ROWS;
 
   pieceContainer.innerHTML='';
 
@@ -562,10 +599,12 @@ function render(){
     el.dataset.id=p.id;
     el.textContent=p.name;
     el.style.position='absolute';
-    el.style.left=(gap+(p.col)*(cellW+gap))+'px';
-    el.style.top=(gap+(p.row)*(cellH+gap))+'px';
-    el.style.width=(p.w*cellW+(p.w-1)*gap)+'px';
-    el.style.height=(p.h*cellH+(p.h-1)*gap)+'px';
+    // left = paddingLeft + col * (cellW + gapX)
+    el.style.left=(padLeft+p.col*(cellW+gapX))+'px';
+    el.style.top=(padTop+p.row*(cellH+gapY))+'px';
+    // width = w * cellW + (w-1) * gapX
+    el.style.width=(p.w*cellW+(p.w-1)*gapX)+'px';
+    el.style.height=(p.h*cellH+(p.h-1)*gapY)+'px';
     pieceContainer.appendChild(el);
   });
 
@@ -779,6 +818,11 @@ function startGame(){
 
   document.getElementById('btnUndo').addEventListener('click',()=>{if(undo())render();});
   document.getElementById('btnRestart').addEventListener('click',restart);
+
+  // 窗口大小改变时重新渲染以对齐
+  window.addEventListener('resize',()=>{
+    if(!gameWon)render();
+  });
 }
 
 if(typeof GamePlatform!=='undefined'){
