@@ -105,7 +105,7 @@ function undo() {
   if (history.length === 0 || gameWon) return false;
   const snap = history.pop();
   pieces = snap.pieces;
-  steps = snap.steps + 1; // 撤销操作本身也算一步
+  steps++; // 撤销操作本身也算一步，在当前步数基础上+1
   // timerSec 不恢复，用时继续累加
   render();
   saveProgress();
