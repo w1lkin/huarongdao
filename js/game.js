@@ -103,7 +103,7 @@ function undo() {
   const snap = history.pop();
   pieces = snap.pieces;
   steps = snap.steps + 1; // 撤销操作本身也算一步
-  timerSec = snap.timerSec;
+  // timerSec 不恢复，用时继续累加
   render();
   saveProgress();
   return true;
