@@ -119,56 +119,10 @@ const GOAL_PIECES = [
   {id:'bing4',type:'bing',name:'兵',row:4,col:3,w:1,h:1},
 ];
 
-// ==================== 逆推打乱（随机挑战） ====================
+// ==================== 随机挑战（从预设关卡中随机选取） ====================
 
-function overlap(a, b) {
-  return !(a.row + a.h <= b.row || a.row >= b.row + b.h ||
-           a.col + a.w <= b.col || a.col >= b.col + b.w);
-}
-
-function inverseCanMove(pieces, idx, dr, dc) {
-  const p = pieces[idx];
-  const nr = p.row + dr, nc = p.col + dc;
-  if (nr < 0 || nr + p.h > ROWS || nc < 0 || nc + p.w > COLS) return false;
-  const moved = { ...p, row: nr, col: nc };
-  for (let i = 0; i < pieces.length; i++) {
-    if (i === idx) continue;
-    if (overlap(moved, pieces[i])) return false;
-  }
-  return true;
-}
-
-function assignShuNames(ps) {
-  const shuNames = ['张飞', '赵云', '马超', '黄忠'];
-  let ni = 0;
-  ps.forEach(p => { if (p.type === 'shu') { p.name = shuNames[ni] || '将'; ni++; } });
-}
-
-function generateRandomPuzzle(minSteps) {
-  let cur = GOAL_PIECES.map(p => ({ ...p, row: p.row, col: p.col }));
-  let moves = 0;
-  const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
-
-  while (moves < minSteps) {
-    const candidates = [];
-    for (let pi = 0; pi < cur.length; pi++) {
-      for (const [dr, dc] of dirs) {
-        if (inverseCanMove(cur, pi, dr, dc)) {
-          candidates.push({ pi, dr, dc });
-        }
-      }
-    }
-    if (candidates.length === 0) break;
-    const { pi, dr, dc } = candidates[Math.floor(Math.random() * candidates.length)];
-    cur[pi].row += dr;
-    cur[pi].col += dc;
-    moves++;
-  }
-
-  if (moves < minSteps) return null;
-  const cc = cur.find(p => p.id === 'caocao');
-  if (cc.row === GOAL_ROW && cc.col === GOAL_COL) return null;
-
-  assignShuNames(cur);
-  return { pieces: cur, steps: moves };
+function getRandomPreset() {
+  const names = Object.keys(PRESET_LAYOUTS);
+  const name = names[Math.floor(Math.random() * names.length)];
+  return { name, pieces: PRESET_LAYOUTS[name].map(p => ({ ...p, row: p.row, col: p.col })) };
 }

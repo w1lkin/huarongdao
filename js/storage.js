@@ -45,7 +45,7 @@ function loadProgress() {
     timerStarted = d.timerStarted || false;
     history = d.history || [];
     if (timerStarted && !gameWon) startTimer();
-    document.getElementById('layoutSelector').textContent = currentLayout + ' ▾';
+    document.getElementById('layoutSelector').textContent = layoutDisplayName(currentLayout) + ' ▾';
     return true;
   } catch (e) { return false; }
 }

@@ -42,17 +42,9 @@ function canMove(piece, dr, dc) {
 
 function initPieces(layoutName) {
   if (layoutName === 'random') {
-    let result = null;
-    for (let i = 0; i < 50; i++) {
-      result = generateRandomPuzzle(10);
-      if (result) break;
-    }
-    if (!result) {
-      currentLayout = '横刀立马';
-      pieces = PRESET_LAYOUTS['横刀立马'].map(p => ({ ...p, row: p.row, col: p.col }));
-    } else {
-      pieces = result.pieces;
-    }
+    const preset = getRandomPreset();
+    currentLayout = 'random';
+    pieces = preset.pieces;
   } else {
     pieces = PRESET_LAYOUTS[layoutName].map(p => ({ ...p, row: p.row, col: p.col }));
     currentLayout = layoutName;
@@ -67,9 +59,13 @@ function resetGame(layoutName) {
   history = [];
   timerSec = 0;
   timerStarted = false;
-  document.getElementById('layoutSelector').textContent = currentLayout + ' ▾';
+  document.getElementById('layoutSelector').textContent = layoutDisplayName(currentLayout) + ' ▾';
   render();
   saveProgress();
+}
+
+function layoutDisplayName(name) {
+  return name === 'random' ? '随机挑战' : name;
 }
 
 // --- 移动逻辑 ---
