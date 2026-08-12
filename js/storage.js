@@ -2,11 +2,29 @@
 
 const BEST_KEY = 'huarongdao_best';
 const PROGRESS_KEY = 'huarongdao_progress';
+const DATA_VERSION = 1; // 递增此版本号以清除旧脏数据
 
 // --- 本地最佳记录 ---
 
 function getBest() {
-  try { const v = parseInt(localStorage.getItem(BEST_KEY)); return v || 0; } catch (e) { return 0; }
+  try {
+    const v = parseInt(localStorage.getItem(BEST_KEY));
+    const ver = parseInt(localStorage.getItem('huarongdao_ver'));
+    // 版本不匹配说明是旧脏数据，清除
+    if (ver !== DATA_VERSION) {
+      clearAllLocalData();
+      return 0;
+    }
+    return v || 0;
+  } catch (e) { return 0; }
+}
+
+function clearAllLocalData() {
+  try {
+    localStorage.removeItem(BEST_KEY);
+    localStorage.removeItem(PROGRESS_KEY);
+    localStorage.setItem('huarongdao_ver', String(DATA_VERSION));
+  } catch (e) {}
 }
 
 function updateBest() {
