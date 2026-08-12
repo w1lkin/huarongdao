@@ -12,7 +12,7 @@ function startGame() {
   if (!loadProgress()) {
     resetGame(currentLayout);
   } else {
-    bestEl.textContent = getBest() === 0 ? '—' : String(getBest());
+    bestEl.textContent = '—';
     refreshPersonalBest();
     render();
   }

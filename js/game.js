@@ -131,7 +131,6 @@ function fmtTime(s) {
 // --- 结算与重开 ---
 
 function onWin() {
-  updateBest();
   submitScoreToLeaderboard();
   refreshPersonalBest();
   clearProgress();

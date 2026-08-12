@@ -1,41 +1,8 @@
-// ==================== 本地存储 + 天梯榜 ====================
+// ==================== 存储 ====================
 
-const BEST_KEY = 'huarongdao_best';
 const PROGRESS_KEY = 'huarongdao_progress';
-const DATA_VERSION = 1; // 递增此版本号以清除旧脏数据
 
-// --- 本地最佳记录 ---
-
-function getBest() {
-  try {
-    const v = parseInt(localStorage.getItem(BEST_KEY));
-    const ver = parseInt(localStorage.getItem('huarongdao_ver'));
-    // 版本不匹配说明是旧脏数据，清除
-    if (ver !== DATA_VERSION) {
-      clearAllLocalData();
-      return 0;
-    }
-    return v || 0;
-  } catch (e) { return 0; }
-}
-
-function clearAllLocalData() {
-  try {
-    localStorage.removeItem(BEST_KEY);
-    localStorage.removeItem(PROGRESS_KEY);
-    localStorage.setItem('huarongdao_ver', String(DATA_VERSION));
-  } catch (e) {}
-}
-
-function updateBest() {
-  const cur = getBest();
-  if (cur === 0 || steps < cur) {
-    try { localStorage.setItem(BEST_KEY, String(steps)); } catch (e) {}
-    bestEl.textContent = String(steps);
-  }
-}
-
-// --- 进度存取 ---
+// --- 游戏进度存取（localStorage，仅用于断点续玩） ---
 
 function saveProgress() {
   if (gameWon || pieces.length === 0) { clearProgress(); return; }
@@ -72,7 +39,7 @@ function clearProgress() {
   try { localStorage.removeItem(PROGRESS_KEY); } catch (e) {}
 }
 
-// --- 天梯榜接入 ---
+// --- 天梯榜接入（全部走云端数据库） ---
 
 function submitScoreToLeaderboard() {
   if (typeof GamePlatform !== 'undefined' && GamePlatform.submitScore) {
@@ -81,7 +48,6 @@ function submitScoreToLeaderboard() {
 }
 
 async function refreshPersonalBest() {
-  let local = getBest();
   let cloud = 0;
   if (typeof GamePlatform !== 'undefined' && GamePlatform.getMyScores) {
     try {
@@ -91,6 +57,5 @@ async function refreshPersonalBest() {
       }
     } catch (e) {}
   }
-  const best = local === 0 ? cloud : cloud === 0 ? local : Math.min(local, cloud);
-  bestEl.textContent = best === 0 ? '—' : String(best);
+  bestEl.textContent = cloud === 0 ? '—' : String(cloud);
 }
