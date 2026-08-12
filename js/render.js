@@ -23,6 +23,7 @@ function render() {
 
   pieceContainer.innerHTML = '';
 
+  const frag = document.createDocumentFragment();
   pieces.forEach(p => {
     const el = document.createElement('div');
     el.className = 'piece ' + p.type;
@@ -33,8 +34,9 @@ function render() {
     el.style.top = (padTop + p.row * (cellH + gapY)) + 'px';
     el.style.width = (p.w * cellW + (p.w - 1) * gapX) + 'px';
     el.style.height = (p.h * cellH + (p.h - 1) * gapY) + 'px';
-    pieceContainer.appendChild(el);
+    frag.appendChild(el);
   });
+  pieceContainer.appendChild(frag);
 
   updateUndoButton();
 
