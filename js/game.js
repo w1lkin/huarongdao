@@ -76,16 +76,19 @@ function movePiece(pieceId, dr, dc) {
   if (!piece) return false;
   if (!canMove(piece, dr, dc)) return false;
 
-  history.push({
-    pieces: pieces.map(p => ({ ...p, row: p.row, col: p.col })),
-    steps: steps,
-    timerSec: timerSec,
-  });
+  // 先保存移动前的棋盘状态
+  const prevPieces = pieces.map(p => ({ ...p, row: p.row, col: p.col }));
 
   piece.row += dr;
   piece.col += dc;
   steps++;
   if (!timerStarted) { startTimer(); timerStarted = true; }
+
+  // 保存历史（记录移动后的步数，撤销时在此基础上+1）
+  history.push({
+    pieces: prevPieces,
+    steps: steps,
+  });
 
   if (piece.id === 'caocao' && piece.row === GOAL_ROW && piece.col === GOAL_COL) {
     gameWon = true;
