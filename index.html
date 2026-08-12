@@ -41,7 +41,7 @@ body{
 .score-value{font-size:20px;font-weight:700;color:#fff}
 
 /* 棋盘 */
-.board-wrapper{position:relative;width:100%;padding-bottom:125%;margin-bottom:10px}
+.board-wrapper{position:relative;width:100%;padding-bottom:125%;margin-bottom:28px}
 .board{
   position:absolute;inset:0;
   background:#8b7355;border-radius:8px;
@@ -50,7 +50,7 @@ body{
 }
 .cell{background:#d5c4a1;border-radius:4px}
 .exit-label{
-  position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);
+  position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);
   font-size:11px;color:#8b7355;pointer-events:none;z-index:1;
 }
 
@@ -529,13 +529,39 @@ function shakePiece(el){
   });
 }
 
-// 使用 pointerdown 代替 click，避免移动端 300ms 延迟
+// 用 pointerdown/pointerup 组合检测有效点击，同时过滤滑动/滚动
+let pointerDownInfo=null; // {pieceId, el, startX, startY, time}
+
 pieceContainer.addEventListener('pointerdown',(e)=>{
   const el=e.target.closest('.piece');
   if(!el||gameWon)return;
-  e.preventDefault(); // 阻止后续 click 和默认行为
+  pointerDownInfo={
+    pieceId:el.dataset.id,
+    el:el,
+    startX:e.clientX,
+    startY:e.clientY,
+    time:Date.now()
+  };
+});
 
-  const pieceId=el.dataset.id;
+pieceContainer.addEventListener('pointerup',(e)=>{
+  if(!pointerDownInfo||gameWon){pointerDownInfo=null;return;}
+
+  const {pieceId, el, startX, startY, time}=pointerDownInfo;
+  pointerDownInfo=null;
+
+  // 检查是否仍然在同一个 piece 上
+  const upEl=e.target.closest('.piece');
+  if(!upEl||upEl.dataset.id!==pieceId)return;
+
+  // 过滤拖拽/滑动：移动距离超过 10px 视为滑动，不处理
+  const dx=e.clientX-startX;
+  const dy=e.clientY-startY;
+  if(Math.abs(dx)>10||Math.abs(dy)>10)return;
+
+  // 过滤长按：超过 500ms 视为长按
+  if(Date.now()-time>500)return;
+
   const piece=pieces.find(p=>p.id===pieceId);
   if(!piece)return;
 
@@ -560,6 +586,11 @@ pieceContainer.addEventListener('pointerdown',(e)=>{
     // 移动无效（相邻位置被占），晃动提示
     shakePiece(el);
   }
+});
+
+// 防止 pointercancel 导致状态残留
+pieceContainer.addEventListener('pointercancel',()=>{
+  pointerDownInfo=null;
 });
 
 // ==================== 渲染 ====================
@@ -824,6 +855,11 @@ function startGame(){
     if(!gameWon)render();
   });
 }
+
+// 暴露到全局作用域，供 HTML onclick 使用
+window.showLevelPanel=showLevelPanel;
+window.selectLayout=selectLayout;
+window.closeLevelPanel=closeLevelPanel;
 
 if(typeof GamePlatform!=='undefined'){
   GamePlatform.init();
