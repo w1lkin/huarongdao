@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="api-base" content="https://api.w1lkin.site">
+<title>华容道</title>
+<meta property="og:title" content="华容道">
+<meta property="og:description" content="经典三国华容道，移动曹操逃出重围！">
+<meta property="og:image" content="https://huarongdao-77e.pages.dev/share-card.png">
+<meta property="og:type" content="website">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:#f5f0e8;color:#333;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;
+}
+.gp-home-btn{position:fixed;top:12px;right:12px;z-index:50;
+  font-size:18px;text-decoration:none;opacity:.35;transition:opacity .15s}
+.gp-home-btn:active{opacity:.7}
+
+.container{width:100%;max-width:420px;padding:8px 14px calc(16px + env(safe-area-inset-bottom));position:relative;margin:0 auto}
+
+/* 顶部栏 */
+.header{display:flex;align-items:center;justify-content:center;margin-bottom:8px;gap:6px}
+.layout-selector{
+  font-size:20px;font-weight:700;color:#5a3e2b;cursor:pointer;
+  padding:4px 8px;border-radius:6px;background:rgba(139,115,85,.08);
+  border:none;font-family:inherit;
+  transition:background .15s;
+}
+.layout-selector:active{background:rgba(139,115,85,.18)}
+
+/* 信息行 */
+.scores{display:flex;gap:8px;margin-bottom:10px}
+.score-box{flex:1;background:#8b7355;border-radius:6px;padding:6px 10px;text-align:center;color:#e8dcc8}
+.score-label{font-size:11px;letter-spacing:1px}
+.score-value{font-size:20px;font-weight:700;color:#fff}
+
+/* 棋盘 */
+.board-wrapper{position:relative;width:100%;padding-bottom:125%;margin-bottom:10px}
+.board{
+  position:absolute;inset:0;
+  background:#8b7355;border-radius:8px;
+  display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(5,1fr);
+  gap:4px;padding:4px;
+}
+.cell{background:#d5c4a1;border-radius:4px}
+.exit-label{
+  position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);
+  font-size:11px;color:#8b7355;pointer-events:none;z-index:1;
+}
+
+/* 方块 */
+.piece{
+  position:absolute;
+  border-radius:6px;display:flex;align-items:center;justify-content:center;
+  font-weight:700;cursor:pointer;z-index:2;
+  transition:transform 150ms ease,opacity .15s;
+  box-shadow:0 2px 6px rgba(0,0,0,.15);
+  overflow:hidden;
+}
+.piece:active{opacity:.85;transform:scale(.96)}
+.piece.caocao{background:#c0392b;color:#fff;font-size:22px}
+.piece.shu{background:#2980b9;color:#fff;font-size:16px}
+.piece.heng{background:#27ae60;color:#fff;font-size:16px}
+.piece.bing{background:#f39c12;color:#fff;font-size:15px}
+
+/* 按钮 */
+.actions{display:flex;gap:8px}
+.btn{flex:1;padding:12px;border:none;border-radius:6px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;transition:opacity .15s}
+.btn:active{opacity:.8}
+.btn-undo{background:#8b7355;color:#f5f0e8}
+.btn-restart{background:#c0392b;color:#fff}
+
+/* 通关 / 结算弹窗 */
+.overlay{
+  position:absolute;inset:4px;
+  background:rgba(213,196,161,.85);
+  border-radius:8px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;z-index:20;
+  animation:fadeIn 400ms ease;
+}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.overlay-title{font-size:32px;font-weight:800;color:#5a3e2b;margin-bottom:12px}
+.overlay-score{font-size:18px;color:#5a3e2b;margin-bottom:20px;text-align:center;line-height:1.6}
+.overlay-btn{padding:12px 36px;background:#8b7355;color:#f5f0e8;border:none;border-radius:8px;font-size:17px;font-weight:600;cursor:pointer;font-family:inherit}
+.overlay-btn:active{opacity:.8}
+
+/* 关卡选择面板 */
+.level-panel{
+  position:fixed;inset:0;z-index:60;
+  background:rgba(0,0,0,.35);
+  display:flex;align-items:center;justify-content:center;
+  animation:fadeIn 200ms ease;
+}
+.level-panel.hidden{display:none}
+.level-sheet{
+  background:#f5f0e8;border-radius:16px;padding:20px;
+  width:90%;max-width:360px;max-height:80vh;overflow-y:auto;
+  box-shadow:0 8px 32px rgba(0,0,0,.2);
+}
+.level-sheet h3{font-size:18px;color:#5a3e2b;margin-bottom:14px;text-align:center}
+.level-item{
+  display:flex;align-items:center;gap:10px;
+  padding:12px 14px;margin-bottom:6px;
+  border-radius:8px;cursor:pointer;font-size:15px;font-weight:600;
+  color:#5a3e2b;background:#fff;border:2px solid transparent;
+  transition:border-color .15s,background .15s;
+}
+.level-item:active{background:#f0ebe0}
+.level-item.active{border-color:#8b7355;background:#f0ebe0}
+.level-item .emoji{font-size:20px}
+.level-divider{text-align:center;color:#bbb;font-size:12px;margin:8px 0;border-top:1px solid #e0d8c8;padding-top:8px}
+.level-close{margin-top:12px;width:100%;padding:12px;border:none;border-radius:8px;background:#8b7355;color:#fff;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit}
+.level-close:active{opacity:.8}
+
+/* 加载提示 */
+.loading{position:fixed;inset:0;background:#f5f0e8;display:flex;align-items:center;justify-content:center;z-index:100;font-size:18px;color:#8b7355}
+.loading-spinner{width:24px;height:24px;border:3px solid #d5c4a1;border-top-color:#8b7355;border-radius:50%;animation:spin .8s linear infinite;margin-right:10px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+@media(max-width:360px){
+  .layout-selector{font-size:17px}
+  .score-value{font-size:18px}
+  .piece.caocao{font-size:18px}
+  .piece.shu,.piece.heng{font-size:14px}
+}
+</style>
+</head>
+<body>
+
+<div class="loading" id="loading">
+  <div class="loading-spinner"></div><span>加载中...</span>
+</div>
+
+<div class="container" id="app" style="display:none">
+  <div class="header">
+    <button class="layout-selector" id="layoutSelector" onclick="showLevelPanel()">横刀立马 ▾</button>
+  </div>
+
+  <div class="scores">
+    <div class="score-box">
+      <div class="score-label">步数</div>
+      <div class="score-value" id="steps">0</div>
+    </div>
+    <div class="score-box">
+      <div class="score-label">用时</div>
+      <div class="score-value" id="timer">00:00</div>
+    </div>
+    <div class="score-box">
+      <div class="score-label">个人最高</div>
+      <div class="score-value" id="best">—</div>
+    </div>
+  </div>
+
+  <div class="board-wrapper" id="boardWrapper">
+    <div class="board" id="board">
+      <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+      <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+      <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+      <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+      <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+    </div>
+    <div class="exit-label">▼ 出口 ▼</div>
+    <div id="pieceContainer" style="position:absolute;inset:4px;pointer-events:none"></div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-undo" id="btnUndo">↩ 撤销</button>
+    <button class="btn btn-restart" id="btnRestart">重新开始</button>
+  </div>
+</div>
+
+<!-- 关卡选择面板 -->
+<div class="level-panel hidden" id="levelPanel">
+  <div class="level-sheet">
+    <h3>📜 选择关卡</h3>
+    <div id="levelList"></div>
+    <div class="level-divider">🎲 随机挑战</div>
+    <div class="level-item" data-layout="random" onclick="selectLayout('random')">
+      <span class="emoji">🎲</span> 随机生成
+    </div>
+    <button class="level-close" onclick="closeLevelPanel()">关闭</button>
+  </div>
+</div>
+
+<script src="https://api.w1lkin.site/sdk.js"></script>
+<script>
+(function(){
+'use strict';
+
+const ROWS=5, COLS=4;
+const GOAL_ROW=3, GOAL_COL=1; // 曹操出口位置（左上角）
+
+// ==================== 关卡数据 ====================
+// 每个方块: { id, type, name, row, col, w, h }
+// type: 'caocao'(2x2) | 'shu'(1x2竖) | 'heng'(2x1横) | 'bing'(1x1)
+// 终局状态: 曹操在 (GOAL_ROW, GOAL_COL)
+
+const PRESET_LAYOUTS = {
+  '横刀立马': [
+    {id:'caocao',type:'caocao',name:'曹操',row:1,col:1,w:2,h:2},
+    {id:'guanyu',type:'heng',name:'关羽',row:0,col:1,w:2,h:1},
+    {id:'zhangfei',type:'shu',name:'张飞',row:0,col:0,w:1,h:2},
+    {id:'zhaoyun',type:'shu',name:'赵云',row:0,col:3,w:1,h:2},
+    {id:'machao',type:'shu',name:'马超',row:2,col:0,w:1,h:2},
+    {id:'huangzhong',type:'shu',name:'黄忠',row:2,col:3,w:1,h:2},
+    {id:'bing1',type:'bing',name:'兵',row:3,col:1,w:1,h:1},
+    {id:'bing2',type:'bing',name:'兵',row:3,col:2,w:1,h:1},
+    {id:'bing3',type:'bing',name:'兵',row:4,col:0,w:1,h:1},
+    {id:'bing4',type:'bing',name:'兵',row:4,col:3,w:1,h:1},
+  ],
+  '近在咫尺': [
+    {id:'caocao',type:'caocao',name:'曹操',row:1,col:2,w:2,h:2},
+    {id:'guanyu',type:'shu',name:'关羽',row:0,col:1,w:1,h:2},
+    {id:'zhangfei',type:'shu',name:'张飞',row:3,col:0,w:1,h:2},
+    {id:'zhaoyun',type:'shu',name:'赵云',row:0,col:0,w:1,h:2},
+    {id:'machao',type:'heng',name:'马超',row:0,col:2,w:2,h:1},
+    {id:'huangzhong',type:'shu',name:'黄忠',row:2,col:0,w:1,h:2},
+    {id:'bing1',type:'bing',name:'兵',row:3,col:1,w:1,h:1},
+    {id:'bing2',type:'bing',name:'兵',row:3,col:3,w:1,h:1},
+    {id:'bing3',type:'bing',name:'兵',row:4,col:1,w:1,h:1},
+    {id:'bing4',type:'bing',name:'兵',row:4,col:2,w:1,h:1},
+  ],
+  '兵分三路': [
+    {id:'caocao',type:'caocao',name:'曹操',row:1,col:0,w:2,h:2},
+    {id:'guanyu',type:'heng',name:'关羽',row:0,col:0,w:2,h:1},
+    {id:'zhangfei',type:'shu',name:'张飞',row:0,col:2,w:1,h:2},
+    {id:'zhaoyun',type:'shu',name:'赵云',row:0,col:3,w:1,h:2},
+    {id:'machao',type:'shu',name:'马超',row:2,col:2,w:1,h:2},
+    {id:'huangzhong',type:'shu',name:'黄忠',row:2,col:3,w:1,h:2},
+    {id:'bing1',type:'bing',name:'兵',row:3,col:0,w:1,h:1},
+    {id:'bing2',type:'bing',name:'兵',row:3,col:1,w:1,h:1},
+    {id:'bing3',type:'bing',name:'兵',row:4,col:2,w:1,h:1},
+    {id:'bing4',type:'bing',name:'兵',row:4,col:3,w:1,h:1},
+  ],
+  '层层设防': [
+    {id:'caocao',type:'caocao',name:'曹操',row:1,col:1,w:2,h:2},
+    {id:'guanyu',type:'heng',name:'关羽',row:3,col:1,w:2,h:1},
+    {id:'zhangfei',type:'shu',name:'张飞',row:0,col:0,w:1,h:2},
+    {id:'zhaoyun',type:'shu',name:'赵云',row:0,col:3,w:1,h:2},
+    {id:'machao',type:'shu',name:'马超',row:1,col:0,w:1,h:2},
+    {id:'huangzhong',type:'shu',name:'黄忠',row:1,col:3,w:1,h:2},
+    {id:'bing1',type:'bing',name:'兵',row:0,col:1,w:1,h:1},
+    {id:'bing2',type:'bing',name:'兵',row:0,col:2,w:1,h:1},
+    {id:'bing3',type:'bing',name:'兵',row:4,col:0,w:1,h:1},
+    {id:'bing4',type:'bing',name:'兵',row:4,col:3,w:1,h:1},
+  ],
+  '指挥若定': [
+    {id:'caocao',type:'caocao',name:'曹操',row:0,col:1,w:2,h:2},
+    {id:'guanyu',type:'heng',name:'关羽',row:3,col:0,w:2,h:1},
+    {id:'zhangfei',type:'shu',name:'张飞',row:0,col:0,w:1,h:2},
+    {id:'zhaoyun',type:'shu',name:'赵云',row:2,col:3,w:1,h:2},
+    {id:'machao',type:'shu',name:'马超',row:2,col:0,w:1,h:2},
+    {id:'huangzhong',type:'shu',name:'黄忠',row:0,col:3,w:1,h:2},
+    {id:'bing1',type:'bing',name:'兵',row:3,col:2,w:1,h:1},
+    {id:'bing2',type:'bing',name:'兵',row:4,col:1,w:1,h:1},
+    {id:'bing3',type:'bing',name:'兵',row:4,col:2,w:1,h:1},
+    {id:'bing4',type:'bing',name:'兵',row:4,col:3,w:1,h:1},
+  ],
+  '将拥曹营': [
+    {id:'caocao',type:'caocao',name:'曹操',row:1,col:0,w:2,h:2},
+    {id:'guanyu',type:'heng',name:'关羽',row:0,col:1,w:2,h:1},
+    {id:'zhangfei',type:'shu',name:'张飞',row:0,col:0,w:1,h:2},
+    {id:'zhaoyun',type:'shu',name:'赵云',row:1,col:2,w:1,h:2},
+    {id:'machao',type:'shu',name:'马超',row:0,col:3,w:1,h:2},
+    {id:'huangzhong',type:'shu',name:'黄忠',row:2,col:2,w:1,h:2},
+    {id:'bing1',type:'bing',name:'兵',row:3,col:0,w:1,h:1},
+    {id:'bing2',type:'bing',name:'兵',row:3,col:1,w:1,h:1},
+    {id:'bing3',type:'bing',name:'兵',row:3,col:3,w:1,h:1},
+    {id:'bing4',type:'bing',name:'兵',row:4,col:0,w:1,h:1},
+  ],
+  '前呼后拥': [
+    {id:'caocao',type:'caocao',name:'曹操',row:1,col:1,w:2,h:2},
+    {id:'guanyu',type:'heng',name:'关羽',row:4,col:0,w:2,h:1},
+    {id:'zhangfei',type:'shu',name:'张飞',row:0,col:1,w:1,h:2},
+    {id:'zhaoyun',type:'shu',name:'赵云',row:0,col:2,w:1,h:2},
+    {id:'machao',type:'shu',name:'马超',row:0,col:0,w:1,h:2},
+    {id:'huangzhong',type:'shu',name:'黄忠',row:3,col:3,w:1,h:2},
+    {id:'bing1',type:'bing',name:'兵',row:3,col:1,w:1,h:1},
+    {id:'bing2',type:'bing',name:'兵',row:4,col:2,w:1,h:1},
+    {id:'bing3',type:'bing',name:'兵',row:3,col:0,w:1,h:1},
+    {id:'bing4',type:'bing',name:'兵',row:4,col:3,w:1,h:1},
+  ],
+  '云遮雾障': [
+    {id:'caocao',type:'caocao',name:'曹操',row:1,col:1,w:2,h:2},
+    {id:'guanyu',type:'shu',name:'关羽',row:0,col:2,w:1,h:2},
+    {id:'zhangfei',type:'heng',name:'张飞',row:0,col:0,w:2,h:1},
+    {id:'zhaoyun',type:'shu',name:'赵云',row:2,col:0,w:1,h:2},
+    {id:'machao',type:'shu',name:'马超',row:2,col:3,w:1,h:2},
+    {id:'huangzhong',type:'heng',name:'黄忠',row:4,col:1,w:2,h:1},
+    {id:'bing1',type:'bing',name:'兵',row:3,col:1,w:1,h:1},
+    {id:'bing2',type:'bing',name:'兵',row:3,col:2,w:1,h:1},
+    {id:'bing3',type:'bing',name:'兵',row:0,col:1,w:1,h:1},
+    {id:'bing4',type:'bing',name:'兵',row:0,col:3,w:1,h:1},
+  ],
+};
+
+// 终局布局（曹操在底部出口）
+const GOAL_PIECES = [
+  {id:'caocao',type:'caocao',name:'曹操',row:GOAL_ROW,col:GOAL_COL,w:2,h:2},
+  {id:'guanyu',type:'heng',name:'关羽',row:0,col:0,w:2,h:1},
+  {id:'zhangfei',type:'shu',name:'张飞',row:0,col:2,w:1,h:2},
+  {id:'zhaoyun',type:'shu',name:'赵云',row:0,col:3,w:1,h:2},
+  {id:'machao',type:'shu',name:'马超',row:2,col:0,w:1,h:2},
+  {id:'huangzhong',type:'shu',name:'黄忠',row:2,col:3,w:1,h:2},
+  {id:'bing1',type:'bing',name:'兵',row:4,col:0,w:1,h:1},
+  {id:'bing2',type:'bing',name:'兵',row:4,col:1,w:1,h:1},
+  {id:'bing3',type:'bing',name:'兵',row:4,col:2,w:1,h:1},
+  {id:'bing4',type:'bing',name:'兵',row:4,col:3,w:1,h:1},
+];
+
+// ==================== 游戏状态 ====================
+let pieces=[];        // 方块数组
+let steps=0;
+let currentLayout='横刀立马';
+let gameWon=false;
+let history=[];       // 撤销栈: [{pieces,steps}]
+let timerSec=0;
+let timerInterval=null;
+let timerStarted=false;
+
+// ==================== 棋盘工具 ====================
+function buildGrid(){
+  const g=Array.from({length:ROWS},()=>Array(COLS).fill(null));
+  pieces.forEach(p=>{
+    for(let r=p.row;r<p.row+p.h;r++)
+      for(let c=p.col;c<p.col+p.w;c++)
+        g[r][c]=p.id;
+  });
+  return g;
+}
+
+function isOccupied(grid,row,col,excludeId){
+  if(row<0||row>=ROWS||col<0||col>=COLS)return true;
+  const v=grid[row][col];
+  return v!==null&&v!==excludeId;
+}
+
+function canMove(piece,dr,dc){
+  const grid=buildGrid();
+  for(let r=piece.row;r<piece.row+piece.h;r++){
+    for(let c=piece.col;c<piece.col+piece.w;c++){
+      const nr=r+dr, nc=c+dc;
+      if(isOccupied(grid,nr,nc,piece.id))return false;
+    }
+  }
+  return true;
+}
+
+// ==================== 逆推打乱（随机挑战） ====================
+function generateRandomPuzzle(minSteps){
+  // 从终局开始逆推
+  let cur=GOAL_PIECES.map(p=>({...p,row:p.row,col:p.col}));
+  let moves=0;
+  const maxAttempts=minSteps*10;
+  let lastPiece=null, lastDr=0, lastDc=0;
+
+  for(let i=0;i<maxAttempts&&moves<minSteps;i++){
+    // 随机选一个方块 + 方向
+    const pi=Math.floor(Math.random()*cur.length);
+    const dirs=[[0,-1],[0,1],[-1,0],[1,0]]; // 左、右、上、下（逆推：让方块往反方向移）
+    const [dr,dc]=dirs[Math.floor(Math.random()*dirs.length)];
+
+    // 避免来回移动
+    if(cur[pi].id===lastPiece&&dr===-lastDr&&dc===-lastDc)continue;
+
+    const p=cur[pi];
+    // 逆推：方块往 dr,dc 方向移动，相当于正常移动的反方向
+    if(!inverseCanMove(cur,pi,dr,dc))continue;
+
+    p.row+=dr; p.col+=dc;
+    moves++;
+    lastPiece=p.id; lastDr=dr; lastDc=dc;
+  }
+
+  // 校验
+  if(moves<minSteps)return null; // 打乱失败，重试
+  // 确认曹操不在出口
+  const cc=cur.find(p=>p.id==='caocao');
+  if(cc.row===GOAL_ROW&&cc.col===GOAL_COL)return null;
+
+  // 随机重新分配竖将姓名（保证四竖将名字各异）
+  assignShuNames(cur);
+
+  return {pieces:cur,steps:moves};
+}
+
+function inverseCanMove(pieces,idx,dr,dc){
+  const p=pieces[idx];
+  const nr=p.row+dr, nc=p.col+dc;
+  // 目标位置必须全在棋盘内
+  if(nr<0||nr+p.h>ROWS||nc<0||nc+p.w>COLS)return false;
+  // 目标位置不能与其他方块重叠（除了自己当前占的格）
+  const moved={...p,row:nr,col:nc};
+  for(let i=0;i<pieces.length;i++){
+    if(i===idx)continue;
+    if(overlap(moved,pieces[i]))return false;
+  }
+  return true;
+}
+
+function overlap(a,b){
+  return !(a.row+a.h<=b.row||a.row>=b.row+b.h||a.col+a.w<=b.col||a.col>=b.col+b.w);
+}
+
+function assignShuNames(ps){
+  const shuNames=['张飞','赵云','马超','黄忠'];
+  let ni=0;
+  ps.forEach(p=>{if(p.type==='shu'){p.name=shuNames[ni]||'将';ni++;}});
+}
+
+// ==================== 初始化关卡 ====================
+function initPieces(layoutName){
+  if(layoutName==='random'){
+    let result=null;
+    for(let i=0;i<50;i++){
+      result=generateRandomPuzzle(10);
+      if(result)break;
+    }
+    if(!result){
+      // 降级：用横刀立马
+      currentLayout='横刀立马';
+      pieces=PRESET_LAYOUTS['横刀立马'].map(p=>({...p,row:p.row,col:p.col}));
+    }else{
+      pieces=result.pieces;
+    }
+  }else{
+    pieces=PRESET_LAYOUTS[layoutName].map(p=>({...p,row:p.row,col:p.col}));
+    currentLayout=layoutName;
+  }
+}
+
+function resetGame(layoutName){
+  stopTimer();
+  initPieces(layoutName);
+  steps=0;
+  gameWon=false;
+  history=[];
+  timerSec=0;
+  timerStarted=false;
+  document.getElementById('layoutSelector').textContent=currentLayout+' ▾';
+  render();
+  saveProgress();
+}
+
+// ==================== 移动逻辑 ====================
+function movePiece(pieceId,dr,dc){
+  if(gameWon)return false;
+  const piece=pieces.find(p=>p.id===pieceId);
+  if(!piece)return false;
+  if(!canMove(piece,dr,dc))return false;
+
+  // 保存历史
+  history.push({
+    pieces:pieces.map(p=>({...p,row:p.row,col:p.col})),
+    steps:steps,
+    timerSec:timerSec,
+  });
+
+  piece.row+=dr;
+  piece.col+=dc;
+  steps++;
+  if(!timerStarted){startTimer();timerStarted=true;}
+
+  // 检查通关
+  if(piece.id==='caocao'&&piece.row===GOAL_ROW&&piece.col===GOAL_COL){
+    gameWon=true;
+    stopTimer();
+    onWin();
+  }
+
+  render();
+  saveProgress();
+  return true;
+}
+
+function undo(){
+  if(history.length===0||gameWon)return false;
+  const snap=history.pop();
+  pieces=snap.pieces;
+  steps=snap.steps;
+  timerSec=snap.timerSec;
+  render();
+  saveProgress();
+  return true;
+}
+
+// ==================== 计时器 ====================
+function startTimer(){
+  if(timerInterval)return;
+  timerInterval=setInterval(()=>{
+    timerSec++;
+    document.getElementById('timer').textContent=fmtTime(timerSec);
+  },1000);
+}
+function stopTimer(){
+  if(timerInterval){clearInterval(timerInterval);timerInterval=null;}
+}
+function fmtTime(s){
+  const m=Math.floor(s/60), sec=s%60;
+  return String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');
+}
+
+// ==================== 点击处理 ====================
+const pieceContainer=document.getElementById('pieceContainer');
+pieceContainer.style.pointerEvents='auto';
+
+pieceContainer.addEventListener('click',(e)=>{
+  const el=e.target.closest('.piece');
+  if(!el||gameWon)return;
+  const pieceId=el.dataset.id;
+  const piece=pieces.find(p=>p.id===pieceId);
+  if(!piece)return;
+
+  // 判断点击位置相对于方块中心的偏移，决定方向
+  const rect=el.getBoundingClientRect();
+  const cx=(e.clientX-rect.left)/rect.width;
+  const cy=(e.clientY-rect.top)/rect.height;
+
+  const dirs=[
+    {dr:0,dc:-1,zone:'left'},
+    {dr:0,dc:1,zone:'right'},
+    {dr:-1,dc:0,zone:'up'},
+    {dr:1,dc:0,zone:'down'},
+  ];
+
+  // 点击偏左 → 向左移，偏右 → 向右移，偏上 → 向上移，偏下 → 向下移
+  let dr=0,dc=0;
+  if(cx<0.35)dc=-1;
+  else if(cx>0.65)dc=1;
+  else if(cy<0.35)dr=-1;
+  else if(cy>0.65)dr=1;
+  else return; // 点击中央不移动
+
+  movePiece(pieceId,dr,dc);
+});
+
+// ==================== 渲染 ====================
+const stepsEl=document.getElementById('steps');
+const bestEl=document.getElementById('best');
+
+function render(){
+  stepsEl.textContent=steps;
+  document.getElementById('timer').textContent=fmtTime(timerSec);
+
+  const boardRect=document.getElementById('board').getBoundingClientRect();
+  const gap=4;
+  const totalGap=gap*(COLS+1);
+  const cellW=(boardRect.width-totalGap)/COLS;
+  const cellH=(boardRect.height-totalGap)/ROWS;
+
+  pieceContainer.innerHTML='';
+
+  pieces.forEach(p=>{
+    const el=document.createElement('div');
+    el.className='piece '+p.type;
+    el.dataset.id=p.id;
+    el.textContent=p.name;
+    el.style.position='absolute';
+    el.style.left=(gap+(p.col)*(cellW+gap))+'px';
+    el.style.top=(gap+(p.row)*(cellH+gap))+'px';
+    el.style.width=(p.w*cellW+(p.w-1)*gap)+'px';
+    el.style.height=(p.h*cellH+(p.h-1)*gap)+'px';
+    pieceContainer.appendChild(el);
+  });
+
+  updateUndoButton();
+
+  // 通关弹窗
+  if(gameWon){
+    showWinOverlay();
+  }
+}
+
+function showWinOverlay(){
+  const existing=document.querySelector('.overlay');
+  if(existing)existing.remove();
+
+  const overlay=document.createElement('div');
+  overlay.className='overlay';
+  overlay.innerHTML=`
+    <div class="overlay-title">🎉 通关！</div>
+    <div class="overlay-score">
+      步数: <strong>${steps}</strong><br>
+      用时: <strong>${fmtTime(timerSec)}</strong>
+    </div>
+    <button class="overlay-btn" id="overlayRestart">再来一局</button>
+  `;
+  document.getElementById('boardWrapper').appendChild(overlay);
+
+  overlay.querySelector('#overlayRestart').addEventListener('click',()=>{
+    overlay.remove();
+    resetGame(currentLayout);
+  });
+}
+
+function showSettleOverlay(title){
+  const existing=document.querySelector('.overlay');
+  if(existing)existing.remove();
+
+  const overlay=document.createElement('div');
+  overlay.className='overlay';
+  overlay.innerHTML=`
+    <div class="overlay-title">${title}</div>
+    <div class="overlay-score">
+      步数: <strong>${steps}</strong><br>
+      用时: <strong>${fmtTime(timerSec)}</strong>
+    </div>
+    <button class="overlay-btn" id="overlaySettle">再来一局</button>
+  `;
+  document.getElementById('boardWrapper').appendChild(overlay);
+
+  overlay.querySelector('#overlaySettle').addEventListener('click',()=>{
+    overlay.remove();
+    settleAndRestart();
+  });
+}
+
+function updateUndoButton(){
+  const btn=document.getElementById('btnUndo');
+  btn.style.opacity=(history.length>0&&!gameWon)?'1':'0.4';
+}
+
+// ==================== 结算与重开 ====================
+function onWin(){
+  updateBest();
+  submitScoreToLeaderboard();
+  refreshPersonalBest();
+  clearProgress();
+}
+
+function settleAndRestart(){
+  if(steps>0){
+    updateBest();
+    submitScoreToLeaderboard();
+    refreshPersonalBest();
+  }
+  resetGame(currentLayout);
+}
+
+function restart(){
+  if(gameWon){
+    resetGame(currentLayout);
+    return;
+  }
+  if(steps>0||history.length>0){
+    showSettleOverlay('本局成绩');
+  }else{
+    resetGame(currentLayout);
+  }
+}
+
+// ==================== 天梯榜接入 ====================
+function submitScoreToLeaderboard(){
+  if(typeof GamePlatform!=='undefined'&&GamePlatform.submitScore){
+    GamePlatform.submitScore('huarongdao',steps).catch(()=>{});
+  }
+}
+
+async function refreshPersonalBest(){
+  let local=getBest();
+  let cloud=0;
+  if(typeof GamePlatform!=='undefined'&&GamePlatform.getMyScores){
+    try{
+      const items=await GamePlatform.getMyScores('huarongdao',200);
+      if(items&&items.length>0){
+        for(const it of items)if(it.score<cloud||cloud===0)cloud=it.score;
+      }
+    }catch(e){}
+  }
+  const best=local===0?cloud:cloud===0?local:Math.min(local,cloud);
+  bestEl.textContent=best===0?'—':String(best);
+}
+
+// ==================== 本地存储 ====================
+const BEST_KEY='huarongdao_best';
+const PROGRESS_KEY='huarongdao_progress';
+
+function getBest(){
+  try{const v=parseInt(localStorage.getItem(BEST_KEY));return v||0;}catch(e){return 0;}
+}
+function updateBest(){
+  const cur=getBest();
+  if(cur===0||steps<cur){
+    try{localStorage.setItem(BEST_KEY,String(steps));}catch(e){}
+    bestEl.textContent=String(steps);
+  }
+}
+
+function saveProgress(){
+  if(gameWon||pieces.length===0){clearProgress();return;}
+  try{
+    localStorage.setItem(PROGRESS_KEY,JSON.stringify({
+      layout:currentLayout,
+      pieces:pieces.map(p=>({...p})),
+      steps,history:history.map(h=>({
+        pieces:h.pieces.map(p=>({...p})),
+        steps:h.steps,timerSec:h.timerSec
+      })),
+      timerSec,timerStarted
+    }));
+  }catch(e){}
+}
+function loadProgress(){
+  try{
+    const raw=localStorage.getItem(PROGRESS_KEY);
+    if(!raw)return false;
+    const d=JSON.parse(raw);
+    if(!d||!d.pieces||!Array.isArray(d.pieces))return false;
+    currentLayout=d.layout||'横刀立马';
+    pieces=d.pieces;steps=d.steps||0;timerSec=d.timerSec||0;
+    timerStarted=d.timerStarted||false;
+    history=d.history||[];
+    if(timerStarted&&!gameWon)startTimer();
+    document.getElementById('layoutSelector').textContent=currentLayout+' ▾';
+    return true;
+  }catch(e){return false;}
+}
+function clearProgress(){
+  try{localStorage.removeItem(PROGRESS_KEY);}catch(e){}
+}
+
+// ==================== 关卡选择 ====================
+function showLevelPanel(){
+  const panel=document.getElementById('levelPanel');
+  const list=document.getElementById('levelList');
+
+  const presetKeys=Object.keys(PRESET_LAYOUTS);
+  list.innerHTML=presetKeys.map(name=>`
+    <div class="level-item${name===currentLayout?' active':''}" data-layout="${name}" onclick="selectLayout('${name}')">
+      <span class="emoji">📜</span> ${name}
+    </div>
+  `).join('');
+  // 随机项高亮
+  const randItem=panel.querySelector('[data-layout="random"]');
+  if(randItem)randItem.classList.toggle('active',currentLayout==='random');
+
+  panel.classList.remove('hidden');
+}
+
+function selectLayout(name){
+  document.getElementById('levelPanel').classList.add('hidden');
+  if(name===currentLayout&&!gameWon&&steps===0)return; // 相同布局不重置
+  // 如果有进展，结算再切换
+  if(steps>0&&!gameWon){
+    // 先结算当前局
+    if(steps>0){updateBest();submitScoreToLeaderboard();refreshPersonalBest();}
+  }
+  currentLayout=name;
+  resetGame(name);
+}
+
+function closeLevelPanel(){
+  document.getElementById('levelPanel').classList.add('hidden');
+}
+
+// 点击面板遮罩关闭
+document.getElementById('levelPanel').addEventListener('click',function(e){
+  if(e.target===this)closeLevelPanel();
+});
+
+// ==================== 启动 ====================
+function startGame(){
+  document.getElementById('loading').style.display='none';
+  document.getElementById('app').style.display='';
+
+  if(!loadProgress()){
+    resetGame(currentLayout);
+  }else{
+    bestEl.textContent=getBest()===0?'—':String(getBest());
+    refreshPersonalBest();
+    render();
+  }
+
+  document.getElementById('btnUndo').addEventListener('click',()=>{if(undo())render();});
+  document.getElementById('btnRestart').addEventListener('click',restart);
+}
+
+if(typeof GamePlatform!=='undefined'){
+  GamePlatform.init();
+  GamePlatform.mountGate({gameId:'huarongdao'}).then(()=>{
+    startGame();
+  }).catch(()=>{startGame();});
+}else{
+  startGame();
+}
+})();
+</script>
+<a href="https://game-list-arv.pages.dev" class="gp-home-btn" title="主页">🏠</a>
+</body>
+</html>
