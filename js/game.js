@@ -102,7 +102,7 @@ function undo() {
   if (history.length === 0 || gameWon) return false;
   const snap = history.pop();
   pieces = snap.pieces;
-  steps = snap.steps;
+  steps = snap.steps + 1; // 撤销操作本身也算一步
   timerSec = snap.timerSec;
   render();
   saveProgress();
