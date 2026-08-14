@@ -3,6 +3,7 @@
 let pieces = [];
 let steps = 0;
 let currentLayout = '横刀立马';
+let activeLevelKey = 'level1'; // 当前实际关卡 key（含随机挑战抽中的关卡）
 let gameWon = false;
 let history = [];       // 撤销栈: [{pieces, steps, timerSec}]
 let timerSec = 0;
@@ -44,10 +45,12 @@ function initPieces(layoutName) {
   if (layoutName === 'random') {
     const preset = getRandomPreset();
     currentLayout = 'random';
+    activeLevelKey = LAYOUT_LEVEL_KEYS[preset.name] || null; // 记录随机抽到的实际关卡
     pieces = preset.pieces;
   } else {
     pieces = PRESET_LAYOUTS[layoutName].map(p => ({ ...p, row: p.row, col: p.col }));
     currentLayout = layoutName;
+    activeLevelKey = LAYOUT_LEVEL_KEYS[layoutName] || null;
   }
 }
 

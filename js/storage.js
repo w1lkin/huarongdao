@@ -9,6 +9,7 @@ function saveProgress() {
   try {
     localStorage.setItem(PROGRESS_KEY, JSON.stringify({
       layout: currentLayout,
+      levelKey: activeLevelKey || null,
       pieces: pieces.map(p => ({ ...p })),
       steps, history: history.map(h => ({
         pieces: h.pieces.map(p => ({ ...p })),
@@ -26,6 +27,7 @@ function loadProgress() {
     const d = JSON.parse(raw);
     if (!d || !d.pieces || !Array.isArray(d.pieces)) return false;
     currentLayout = d.layout || '横刀立马';
+    activeLevelKey = d.levelKey || (currentLayout === 'random' ? null : LAYOUT_LEVEL_KEYS[currentLayout]) || 'level1';
     pieces = d.pieces; steps = d.steps || 0; timerSec = d.timerSec || 0;
     timerStarted = d.timerStarted || false;
     history = d.history || [];
@@ -43,17 +45,27 @@ function clearProgress() {
 
 function submitScoreToLeaderboard() {
   if (typeof GamePlatform !== 'undefined' && GamePlatform.submitScore) {
-    GamePlatform.submitScore('huarongdao', steps).catch(() => {});
+    // 分关卡天梯：meta.difficulty 记录关卡 key（levelN）
+    const levelKey = currentLevelKey();
+    const meta = levelKey ? { difficulty: levelKey } : undefined;
+    GamePlatform.submitScore('huarongdao', steps, meta).catch(() => {});
   }
 }
 
 async function refreshPersonalBest() {
   let cloud = 0;
+  const levelKey = currentLevelKey();
   if (typeof GamePlatform !== 'undefined' && GamePlatform.getMyScores) {
     try {
       const items = await GamePlatform.getMyScores('huarongdao', 200);
       if (items && items.length > 0) {
-        for (const it of items) if (it.score < cloud || cloud === 0) cloud = it.score;
+        for (const it of items) {
+          // 只统计当前关卡的记录（meta.difficulty 匹配）
+          let meta = it.meta;
+          if (typeof meta === 'string') { try { meta = JSON.parse(meta); } catch (e) { meta = null; } }
+          if (levelKey && meta && meta.difficulty && meta.difficulty !== levelKey) continue;
+          if (it.score < cloud || cloud === 0) cloud = it.score;
+        }
       }
     } catch (e) {}
   }

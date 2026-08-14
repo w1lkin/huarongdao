@@ -119,6 +119,18 @@ const GOAL_PIECES = [
   {id:'bing4',type:'bing',name:'兵',row:4,col:3,w:1,h:1},
 ];
 
+// ==================== 关卡编号映射（与天梯 difficulty 一致） ====================
+// PRESET_LAYOUTS 的键顺序即关卡顺序：第1关=横刀立马，第2关=近在咫尺，以此类推
+const LAYOUT_LEVEL_KEYS = Object.keys(PRESET_LAYOUTS).reduce((map, name, i) => {
+  map[name] = 'level' + (i + 1);
+  return map;
+}, {});
+
+// 根据当前关卡返回天梯 difficulty 标识（随机挑战按实际抽取的关卡归属）
+function currentLevelKey() {
+  return activeLevelKey || null;
+}
+
 // ==================== 随机挑战（从预设关卡中随机选取） ====================
 
 function getRandomPreset() {
